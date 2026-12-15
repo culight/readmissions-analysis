@@ -1,0 +1,1 @@
+from generation.synthea import generate_patients

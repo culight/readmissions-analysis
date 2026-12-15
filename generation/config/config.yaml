@@ -1,0 +1,16 @@
+payer_overrides:
+  generate.providers.selection_behavior: "priority"
+  generate.payers.loss_of_care: false
+  generate.payers.insurance_companies.medicare: "Medicare"
+  generate.payers.insurance_companies.dual_eligible: "Dual Eligible"
+
+export:
+  exporter.baseDirectory: "./output"
+  exporter.fhir.export: true
+  exporter.csv.export: false
+  exporter.json.export: false
+  exporter.ccda.export: false
+  exporter.split_records: false
+
+demographics:
+  generate.demographics.default_file: "config/resources/demographics.csv"

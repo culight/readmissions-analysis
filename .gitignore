@@ -1,0 +1,72 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# project
+_docs
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+yarn.lock
+.swc
+
+# production
+/build
+/dist
+/.ssr
+/studio-dist
+/sanity.types.ts
+
+# local tool caches
+/.npm-cache
+/.sanity
+/.playwright-browsers
+/playwright-report
+/test-results
+/.lighthouse
+/public/fonts
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+!.env.example
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# Agents
+README-CLAUDE.md
+AGENT-README.md
+CLAUDE.md
+
+# Bootstrapping
+bootstrap/roles
+bootstrap/env
+
+# Local planning and operator documentation
+*-planning.txt

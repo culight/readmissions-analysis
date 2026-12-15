@@ -1,0 +1,19 @@
+generator:
+  log_level: info
+  threads: 1
+
+simulation:
+  population_size: 100
+  seed: 42
+  reference_date: 2025-06-30T00:00:00
+  years_of_history: 2
+  generate_dead_patients: true
+
+location:
+  state: "CA"
+  city: "San Francisco"
+
+demographics:
+  min_age: 65
+  max_age: 100
+  gender: null
