@@ -2,6 +2,7 @@
 
 # project
 _docs
+outputs/
 
 # dependencies
 /node_modules
