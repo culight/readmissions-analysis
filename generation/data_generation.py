@@ -19,9 +19,10 @@ from generation.utils.config import map_params
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 GENERATOR_OPTIONS_FILE = PACKAGE_DIR / "config" / "generator_options.yaml"
-GENERATOR_CONFIG_FILE = PACKAGE_DIR / "config" / "config.yaml"
+GENERATOR_CONFIG_FILE = PACKAGE_DIR / "config" / "generator_config.yaml"
 
 FHIR_OUTPUT_DIR = "output"
+BATCH_DIR_PREFIX = "patientsbatch_"
 RESOURCE_PATH_KEYS = (
     "generate.demographics.default_file",
     "generate.geography.zipcodes.default_file",
@@ -33,9 +34,6 @@ logging.basicConfig(
 LOGGER = logging.getLogger(__name__)
 
 # -------------------------------------
-
-
-BATCH_DIR_PREFIX = "patientsbatch_"
 
 
 @dataclass(frozen=True)
@@ -93,8 +91,6 @@ def plan_batches(
 def _resolve_config_resource_paths(config: Config) -> Config:
     """Make package-relative resource paths absolute and check they exist."""
     for key in RESOURCE_PATH_KEYS:
-        # Leave Synthea's bundled defaults alone; only resolve paths the user
-        # set in config.yaml.
         if key not in config.explicit_keys:
             continue
 
