@@ -48,7 +48,7 @@ def map_params(resource: object, config_file: str) -> object:
         for k, v in param.items():
             try:
                 getattr(resource, k)
-            except Exception as error:
+            except Exception:
                 LOGGER.debug(f"Parameter {k} not found in GeneratorOptions")
             else:
                 LOGGER.debug("Setting param {k}")
