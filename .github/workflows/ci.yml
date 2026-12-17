@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - "feature/**"
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generation:
+    name: Validate and build generation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            generation/requirements.txt
+            generation/requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r generation/requirements-dev.txt
+          python -m pip check
+
+      - name: Lint
+        run: python -m ruff check generation
+
+      - name: Run unit tests
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+        run: python -m pytest generation/__tests__ -q
+
+      - name: Build and test container on main
+        if: github.ref == 'refs/heads/main'
+        run: generation/__tests__/container_smoke.sh generation:${{ github.sha }}
+
+      - name: Build container
+        if: github.ref != 'refs/heads/main'
+        run: docker build --tag generation:${{ github.sha }} ./generation

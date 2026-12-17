@@ -1,0 +1,32 @@
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["generation/__tests__"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers --strict-config"
+
+[tool.coverage.run]
+source = ["generation"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = [
+    "if __name__ == .__main__.:",
+    "raise SystemExit",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = [".venv", "_docs", "generation/output", "generation_bootstrap.ipynb"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
+ignore = [
+    # PEP 695 generics would raise the minimum supported Python to 3.12.
+    "UP047",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["generation"]

@@ -1,0 +1,3 @@
+# Used by the analysis notebooks (readmission modelling), not by the
+# Synthea record generator. Kept separate so CI does not install Spark.
+pyspark==4.3.0

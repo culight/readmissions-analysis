@@ -1,5 +1,1 @@
 tietai-synthea==1.7.0
-pyspark==4.3.0
-pathlib== 1.0.1
-pytest
-
