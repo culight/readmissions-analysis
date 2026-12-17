@@ -1,0 +1,30 @@
+name: Deploy generation
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Image tag to build (defaults to the commit SHA)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-generation:
+    name: Build for Artifact Registry and Cloud Run
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build generation container
+        run: docker build --tag generation:${{ inputs.image_tag || github.sha }} ./generation
+
+      - name: GCP deployment placeholder
+        run: |
+          echo "Built generation:${{ inputs.image_tag || github.sha }}."
+          echo "Add GCP authentication, Artifact Registry tagging/push, and Cloud Run job deployment here."
