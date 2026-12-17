@@ -1,8 +1,6 @@
 # Objective: Unit tests for batched Synthea generation
 # Developer Notes:
-#   - These tests characterize the original generate_patients implementation.
-#   - Tests marked xfail document known batch/output defects without running
-#     Synthea or failing CI.
+#   - These tests use mocks for Synthea's Generator and do not write patient data.
 
 from __future__ import annotations
 
@@ -77,16 +75,22 @@ def configure_generation(
 # ---------------------------------------------------------------------------
 
 
-def test_generate_patients_reuses_one_generator(write_yaml, monkeypatch, fake_generator):
+def test_generate_patients_creates_one_generator_per_batch(
+    write_yaml, monkeypatch, fake_generator
+):
     configure_generation(write_yaml, monkeypatch, population_size=5)
 
     result = dg.generate_patients(batch_size=2)
 
-    assert result is None
-    assert len(fake_generator.instances) == 1
-    generator = fake_generator.instances[0]
-    assert generator.options.population_size == 2
-    assert len(generator.output_dirs) == 3
+    assert result == [
+        Path("output/patientsbatch_1-2"),
+        Path("output/patientsbatch_3-4"),
+        Path("output/patientsbatch_5-5"),
+    ]
+    assert len(fake_generator.instances) == 3
+    assert [
+        generator.options.population_size for generator in fake_generator.instances
+    ] == [2, 2, 1]
 
 
 def test_generate_patients_appends_batch_suffixes(
@@ -96,34 +100,41 @@ def test_generate_patients_appends_batch_suffixes(
 
     dg.generate_patients(batch_size=2)
 
-    generator = fake_generator.instances[0]
-    assert generator.output_dirs == ["./output/_1-2", "./output/_3-4", "./output/_5-6"]
+    output_dirs = [
+        output_dir
+        for generator in fake_generator.instances
+        for output_dir in generator.output_dirs
+    ]
+    assert output_dirs == [
+        "output/patientsbatch_1-2",
+        "output/patientsbatch_3-4",
+        "output/patientsbatch_5-5",
+    ]
 
 
-def test_generate_patients_ignores_the_configured_output_root(
-    write_yaml, monkeypatch, fake_generator
+def test_generate_patients_honors_an_explicit_output_root(
+    write_yaml, monkeypatch, fake_generator, tmp_path
 ):
     configure_generation(write_yaml, monkeypatch, population_size=5)
 
-    dg.generate_patients(batch_size=5)
+    result = dg.generate_patients(batch_size=5, output_dir=tmp_path)
 
-    generator = fake_generator.instances[0]
-    # config/config.yaml is never applied, so Synthea's default output root is
-    # used instead of ./configured-output.
-    assert generator.output_dirs == ["./output/_1-5"]
+    assert result == [tmp_path / "patientsbatch_1-5"]
+    assert fake_generator.instances[0].output_dirs == [
+        str(tmp_path / "patientsbatch_1-5")
+    ]
 
 
-def test_generate_patients_over_generates_the_final_partial_batch(
+def test_generate_patients_limits_the_final_partial_batch(
     write_yaml, monkeypatch, fake_generator
 ):
     configure_generation(write_yaml, monkeypatch, population_size=5)
 
     dg.generate_patients(batch_size=2)
 
-    generator = fake_generator.instances[0]
-    # The final batch still asks for a full batch, so one extra patient is
-    # generated when the population does not divide evenly.
-    assert generator.population_sizes == [2, 2, 2]
+    assert [
+        generator.population_sizes[0] for generator in fake_generator.instances
+    ] == [2, 2, 1]
 
 
 @pytest.mark.parametrize(
@@ -141,7 +152,7 @@ def test_generate_patients_rejects_invalid_sizes(
 ):
     configure_generation(write_yaml, monkeypatch, population_size=population_size)
 
-    with pytest.raises(AssertionError, match=message):
+    with pytest.raises(ValueError, match=message):
         dg.generate_patients(batch_size=batch_size)
 
 
@@ -164,8 +175,7 @@ def test_generate_patients_logs_and_reraises_configuration_errors(
         with pytest.raises(UnboundLocalError):
             dg.generate_patients(batch_size=2)
 
-    assert "Error mapping parameters" in caplog.text
-    assert "Could not initialize configuration file" in caplog.text
+    assert "Could not initialize generation configuration" in caplog.text
 
 
 # ---------------------------------------------------------------------------
@@ -176,8 +186,6 @@ def test_generate_patients_logs_and_reraises_configuration_errors(
 def test_shipped_configurations_apply_from_the_generation_directory(
     monkeypatch, caplog
 ):
-    # Config paths are relative to the working directory, so generation must
-    # run from the generation/ directory.
     monkeypatch.chdir(Path(dg.__file__).parent)
 
     with caplog.at_level(logging.DEBUG):
@@ -187,42 +195,7 @@ def test_shipped_configurations_apply_from_the_generation_directory(
     assert options.population_size > 0
     assert options.min_age >= 0
     assert options.max_age >= options.min_age
-    # years_of_history is not a GeneratorOptions attribute, so it is skipped.
     assert "Parameter years_of_history not found in GeneratorOptions" in caplog.text
-    # Config settings are read but not applied.
     assert config.get("exporter.baseDirectory") == "./output/"
     assert config.explicit_keys == set()
     assert "Parameter exporter.baseDirectory not found" in caplog.text
-
-
-# ---------------------------------------------------------------------------
-# Known defects
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason="one generator is reused, so batches cannot have separate output roots",
-)
-def test_each_batch_should_have_its_own_generator(
-    write_yaml, monkeypatch, fake_generator
-):
-    configure_generation(write_yaml, monkeypatch, population_size=5)
-
-    dg.generate_patients(batch_size=2)
-
-    assert len(fake_generator.instances) == 3
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason="the final batch still requests batch_size patients",
-)
-def test_final_partial_batch_should_generate_only_the_remaining_patients(
-    write_yaml, monkeypatch, fake_generator
-):
-    configure_generation(write_yaml, monkeypatch, population_size=5)
-
-    dg.generate_patients(batch_size=2)
-
-    assert fake_generator.instances[0].population_sizes == [2, 2, 1]
